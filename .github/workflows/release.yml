@@ -42,3 +42,6 @@ jobs:
           track: internal
           status: completed
           releaseName: build ${{ github.run_number }}
+          # Play has app-content changes waiting for review, so the API can't send for review itself.
+          # The release is saved; send it from Publishing overview in Play Console.
+          changesNotSentForReview: true
