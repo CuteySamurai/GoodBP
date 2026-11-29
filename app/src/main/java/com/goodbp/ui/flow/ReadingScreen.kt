@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.goodbp.ui.common.spokenSummary
@@ -115,8 +116,8 @@ fun ReadingScreen(alerts: FamilyAlerts, startManual: Boolean, onFinished: () -> 
                     Text(stringResource(R.string.is_this_right), fontSize = 30.sp)
                     Numbers(s.sys, s.dia, s.pulse)
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Big("✓ " + stringResource(R.string.yes), Bp.Normal, Modifier.weight(1f)) { flow.confirm(true); sync() }
-                        Big("✗ " + stringResource(R.string.no), Bp.High, Modifier.weight(1f)) { flow.confirm(false); sync() }
+                        YesNo("✓", stringResource(R.string.yes), Bp.Normal, Modifier.weight(1f)) { flow.confirm(true); sync() }
+                        YesNo("✗", stringResource(R.string.no), Bp.High, Modifier.weight(1f)) { flow.confirm(false); sync() }
                     }
                 }
                 is FlowState.Result -> {
@@ -158,3 +159,31 @@ private fun Big(
     colors = ButtonDefaults.buttonColors(containerColor = color),
     modifier = modifier.height(height.dp),
 ) { Text(label, style = MaterialTheme.typography.headlineLarge) }
+
+/** Tick or cross on the first line, the word on the second. The word always stays on one line. */
+@Composable
+private fun YesNo(mark: String, word: String, color: Color, modifier: Modifier, onClick: () -> Unit) = Button(
+    onClick = onClick,
+    colors = ButtonDefaults.buttonColors(containerColor = color),
+    shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+    modifier = modifier.height(190.dp),
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(mark, fontSize = 64.sp, lineHeight = 70.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+        FitText(word, 46.sp)
+    }
+}
+
+/** One line of text that shrinks until it fits the width (never wraps). */
+@Composable
+private fun FitText(text: String, maxSize: androidx.compose.ui.unit.TextUnit) {
+    var size by remember(text) { mutableStateOf(maxSize) }
+    var fits by remember(text) { mutableStateOf(false) }
+    Text(
+        text, fontSize = size, lineHeight = size * 1.15f, maxLines = 1, softWrap = false,
+        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+        modifier = Modifier.drawWithContent { if (fits) drawContent() },
+        onTextLayout = { r -> if (r.didOverflowWidth && size.value > 18f) size = size * 0.9f else fits = true },
+    )
+}
